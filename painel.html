@@ -47,7 +47,7 @@ main{max-width:860px;margin:0 auto;padding:14px}
 </div>
 
 <div id="app" hidden>
-  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v5 · bio integrado (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
+  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v6 · hero, letreiro e fotos das categorias (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
   <div id="tabs"></div>
   <main id="view"></main>
 </div>
@@ -62,9 +62,13 @@ const COR0={pink:"#FFBCCA",soft:"#FFE3EA",rose:"#E58FAA",deep:"#A93C60",ink:"#5E
 const COR_NOMES=[["deep","Cor principal (faixa do topo, botões, rodapé)"],["pink","Rosa de destaque"],["soft","Rosa claro (fundos de botões)"],["rose","Rosa médio (detalhes)"],["ink","Cor dos textos"],["bg","Fundo do site"]];
 const BEN0=[{i:"🚚",t:"Frete na hora",d:"Digite o CEP e veja valor e prazo."},{i:"🛵",t:"Moto/Uber em Belém",d:"Valor combinado no WhatsApp."},{i:"🔒",t:"Pagamento seguro",d:"Pix ou cartão no Mercado Pago."},{i:"💬",t:"Tire dúvidas",d:"Tamanho e modelo no WhatsApp."}];
 const SLIDES0=[
- {id:"conjunto-azul-fenda",a:"GLAMOUR",as:"SEU LOOK FAVORITO\nCHEGOU",b:"NEW IN",bs:"LANÇAMENTOS\nEXCLUSIVOS",c:"todos"},
- {id:"pijama-panda",a:"FOFURA",as:"PIJAMAS E\nMACAQUINHOS",b:"CHARME",bs:"CONFORTO\nDE SOBRA",c:"pijamas"},
- {id:"conjunto-vermelho-halter",a:"BRILHE",as:"CONJUNTOS PARA\nARRASAR",b:"SEMPRE",bs:"PEÇAS QUE FAZEM\nVOCÊ BRILHAR",c:"conjuntos"}];
+ {id:"conjunto-azul-fenda",pre:"SEJA",titulo:"Bem-vinda",sub:"COLEÇÃO EL GLAMOUR",botao:"COMPRE AGORA",c:"todos",escuro:30,pos:"centro",foco:"centro"},
+ {id:"pijama-panda",pre:"USE O CUPOM E GARANTA",cupomA:"5% OFF",cupomB:"bem-vinda",botao:"COMPRE AGORA",c:"pijamas",escuro:35,pos:"centro",foco:"centro"},
+ {id:"conjunto-vermelho-halter",pre:"BRILHE",titulo:"Conjuntos",sub:"PEÇAS QUE FAZEM VOCÊ BRILHAR",botao:"VER CONJUNTOS",c:"conjuntos",escuro:30,pos:"centro",foco:"centro"}];
+const migraSlide=s=>{const novo=s.titulo||s.pre||s.sub||s.botao||s.cupomA||s.cupomB;
+  if(!novo&&(s.a||s.as)){s.titulo=s.a||"";s.sub=(s.as||"").replace(/\n/g," ");s.botao="COMPRE AGORA"}
+  s.a=s.as=s.b=s.bs="";if(s.escuro==null||s.escuro==="")s.escuro=30;s.pos=s.pos||"centro";s.foco=s.foco||"centro";return s};
+
 
 const TAGS=[["destaque","⭐ Destaque"],["oferta","🏷️ Oferta"],["vendido","🔥 Mais vendido"],["lancamento","✨ Lançamento"],["ultimas","⏳ Últimas unidades"],["exclusivo","💎 Exclusivo"]];
 const tagNome=k=>(TAGS.find(t=>t[0]===k)||[])[1]||k;
@@ -114,7 +118,7 @@ async function carregar(){
   const r=await fetch(API+"?t="+Date.now(),{cache:"no-store"});const j=await r.json();
   cfg=j.existe?j:null;
   if(cfg){cfg.loja=cfg.loja||{};cfg.loja.beneficios=cfg.loja.beneficios&&cfg.loja.beneficios.length?cfg.loja.beneficios:BEN0.map(x=>({...x}));
-    cfg.cores=cfg.cores||{};cfg.categorias=cfg.categorias||[];cfg.produtos=cfg.produtos||[];cfg.slides=cfg.slides||[];}
+    cfg.cores=cfg.cores||{};cfg.categorias=cfg.categorias||[];cfg.produtos=cfg.produtos||[];cfg.slides=(cfg.slides||[]).map(migraSlide);cfg.categorias=cfg.categorias.map(c=>({...c}));}
   try{const rb=await fetch(API+"?bio=1&t="+Date.now(),{cache:"no-store"});const jb=await rb.json();bio=jb.existe?jb:null;
     if(bio){bio.botoes=bio.botoes||[];bio.polaroids=bio.polaroids||[];bio.cores=bio.cores||{};bio.estilos=bio.estilos||{};bio.efeitos=bio.efeitos||{fundo:true,rolar:true};bio.frase=bio.frase||[]}}catch(e){bio=null}
   marcar(false);
@@ -223,9 +227,10 @@ function novoProduto(){
 
 /* ---------- categorias ---------- */
 function telaCategorias(){
-  return `<h1>Categorias</h1><p>Aparecem no menu e nos círculos do site (só as que têm produtos).</p>`+
-  cfg.categorias.map((c,i)=>{const n=cfg.produtos.filter(p=>p.categoria===c.id).length;
-   return `<div class="c"><div class="pr"><input data-ci="${i}" value="${esc(c.nome)}"><small>${n} peça(s)${c.ativo===false?" · <b style=\"color:#b3123f\">OCULTA</b>":""}</small></div><div class="r"><button class="s o" data-cfirst="${i}">⭐ Colocar em 1º</button><button class="s o" data-cup="${i}">↑</button><button class="s o" data-cdown="${i}">↓</button><button class="s o" data-cvis="${i}">${c.ativo===false?"👁 Mostrar":"🙈 Ocultar"}</button><button class="s r" data-cdel="${i}">🗑 Remover</button></div></div>`}).join("")+
+  const auto=c=>((cfg.produtos.find(p=>p.categoria===c.id&&p.ativo!==false&&(p.fotos||[]).length)||{}).fotos||[])[0]||"";
+  return `<h1>Categorias</h1><p>São os botões do menu e os <b>círculos com foto</b> abaixo do banner. Aqui você troca o nome e a foto de cada um.</p>`+
+  cfg.categorias.map((c,i)=>{const n=cfg.produtos.filter(p=>p.categoria===c.id).length,im=c.foto||auto(c);
+   return `<div class="c"><div class="pr">${im?`<img src="${esc(im)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none">`:`<div style="width:64px;height:64px;border-radius:50%;background:var(--soft);flex:none"></div>`}<div class="i" style="flex:1"><input data-ci="${i}" value="${esc(c.nome)}"><small>${n} peça(s) · ${c.foto?"foto escolhida por você":"foto automática (da 1ª peça)"}${c.ativo===false?" · <b style=\"color:#b3123f\">OCULTA</b>":""}</small></div></div><div class="r"><label class="s" style="background:var(--soft);color:var(--deep);padding:5px 10px;border-radius:10px;cursor:pointer;margin:0">📷 ${c.foto?"Trocar foto":"Escolher foto"}<input type="file" accept="image/*" hidden data-cfoto="${i}"></label>${c.foto?`<button class="s o" data-cfoto-x="${i}">Usar foto automática</button>`:""}<button class="s o" data-cfirst="${i}">⭐ Colocar em 1º</button><button class="s o" data-cup="${i}">↑</button><button class="s o" data-cdown="${i}">↓</button><button class="s o" data-cvis="${i}">${c.ativo===false?"👁 Mostrar":"🙈 Ocultar"}</button><button class="s r" data-cdel="${i}">🗑 Remover</button></div></div>`}).join("")+
   `<div class="r"><input id="ncat" placeholder="Nome da nova categoria" style="flex:1"><button data-cadd="1">+ Adicionar</button></div>`;
 }
 
@@ -268,8 +273,9 @@ function telaTextos(){
   <div class="c"><h3>Nome no topo do site</h3><div class="g3">
    <div>${campo("Nome","loja.nomeLogo")}</div><div>${campo("Linha 1","loja.sub1")}</div><div>${campo("Linha 2","loja.sub2")}</div></div>
    ${campo("Título da aba do navegador","loja.tituloSite")}</div>
-  <div class="c"><h3>Letreiro do topo</h3><label>Uma frase por linha <small>(frases com "WhatsApp" viram link)</small></label>
-   <textarea data-b="loja.avisos" data-t="linhas" rows="5">${esc((L.avisos||[]).join("\n"))}</textarea></div>
+  <div class="c"><h3>Letreiro do topo <small>(faixa que fica passando na linha em cima do site)</small></h3><label>Uma frase por linha <small>(frases com "WhatsApp" viram link)</small></label>
+   <textarea data-b="loja.avisos" data-t="linhas" rows="5">${esc((L.avisos||[]).join("\n"))}</textarea>
+   <label>Velocidade da faixa que passa no topo</label><select data-b="loja.avisoVel">${[["1","Devagar"],["2","Normal"],["3","Rápido"]].map(x=>`<option value="${x[0]}" ${String(L.avisoVel||2)===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></div>
   <div class="c"><h3>Os 4 quadros abaixo do banner</h3>${b.map((x,i)=>`<div class="g3" style="grid-template-columns:70px 1fr 2fr"><div><label>Ícone</label><input data-b="loja.beneficios.${i}.i" value="${esc(x.i)}"></div><div><label>Título</label><input data-b="loja.beneficios.${i}.t" value="${esc(x.t)}"></div><div><label>Texto</label><input data-b="loja.beneficios.${i}.d" value="${esc(x.d)}"></div></div>`).join("")}</div>
   <div class="c"><h3>Rodapé</h3>${campo("Linha de endereço/envio","loja.rodape")}${campo("Direitos reservados","loja.copyright")}</div>`;
 }
@@ -390,17 +396,27 @@ function telaBanners(){
   const prods=cfg.produtos.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join("");
   const cats=`<option value="todos">Todas as peças</option>`+cfg.categorias.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
   const S=cfg.slides||[],cheio=S.length>=8;
-  return `<h1>Banners <small>(${S.length})</small></h1>
-  <p>São as imagens grandes que passam no topo da loja. Para um banner <b>só com foto</b>, deixe os textos vazios. Tamanho ideal: 1600 × 600 px (deitada).</p>
-  <div class="r"><label class="s" style="background:var(--deep);color:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;margin:0;${cheio?"opacity:.5;pointer-events:none":""}">+ Banner com foto<input type="file" accept="image/*" hidden data-snew="1"></label>
-   <button class="o" data-sadd="1" ${cheio?"disabled":""}>+ Banner com texto e peça</button></div><div style="height:10px"></div>`+
-  S.map((s,i)=>`<div class="c" ${s.ativo===false?'style="opacity:.7"':""}><div class="pr"><img src="${esc(s.img||((cfg.produtos.find(p=>p.id===s.id)||{}).fotos||[])[0]||"")}" alt="" style="width:110px;height:56px"><div class="i"><b>${i===0?"⭐ ":""}Banner ${i+1}${s.ativo===false?' <span style="color:#b3123f">(OCULTO)</span>':""}</b><small>${(s.a||s.as||s.b||s.bs)?"com texto":"só foto"}</small></div></div>
+  const sel=(i,f,opts,v)=>`<select data-si="${i}" data-f="${f}">${opts.map(o=>`<option value="${o[0]}" ${o[0]===v?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+  return `<h1>Banner principal <small>(${S.length})</small></h1>
+  <p>É a foto grande que passa no topo da loja, em carrossel. Use <b>foto em pé (vertical)</b> para o celular, ex.: 1080 × 1500 px. Se quiser, envie também uma foto deitada para o computador. Para um banner <b>só com foto</b>, deixe todos os textos e o botão vazios.</p>
+  <div class="r"><label class="s" style="background:var(--deep);color:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;margin:0;${cheio?"opacity:.5;pointer-events:none":""}">+ Banner só com foto<input type="file" accept="image/*" hidden data-snew="1"></label>
+   <button class="o" data-sadd="1" ${cheio?"disabled":""}>+ Banner com textos</button></div><div style="height:10px"></div>`+
+  S.map((s,i)=>{const im=s.img||((cfg.produtos.find(p=>p.id===s.id)||{}).fotos||[])[0]||"";return `<div class="c" ${s.ativo===false?'style="opacity:.7"':""}><div class="pr"><img src="${esc(im)}" alt="" style="width:56px;height:80px;object-fit:cover;border-radius:8px"><div class="i"><b>${i===0?"⭐ ":""}Banner ${i+1}${s.ativo===false?' <span style="color:#b3123f">(OCULTO)</span>':""}</b><small>${esc([s.pre,s.titulo,s.sub].filter(Boolean).join(" · "))||"só foto"}</small></div></div>
    <div class="r"><button class="s o" data-sfirst="${i}">⭐ Colocar em 1º</button><button class="s o" data-sup="${i}">↑</button><button class="s o" data-sdown="${i}">↓</button><button class="s o" data-svis="${i}">${s.ativo===false?"👁 Mostrar":"🙈 Ocultar"}</button><button class="s r" data-sdel="${i}">🗑 Remover</button></div>
-   <div class="g2"><div><label>Foto de uma peça</label><select data-si="${i}" data-f="id"><option value="">— usar foto própria —</option>${prods.replace(`value="${esc(s.id)}"`,`value="${esc(s.id)}" selected`)}</select></div>
+   <h3 style="margin:10px 0 4px">Fotos</h3>
+   <div class="r"><label class="s" style="background:var(--soft);color:var(--deep);padding:5px 10px;border-radius:10px;cursor:pointer;margin:0">📱 ${s.img?"Trocar foto (celular)":"Enviar foto (celular, em pé)"}<input type="file" accept="image/*" hidden data-simg="${i}"></label>${s.img?`<button class="o s" data-simg-x="${i}">Remover</button>`:""}
+   <label class="s" style="background:var(--soft);color:var(--deep);padding:5px 10px;border-radius:10px;cursor:pointer;margin:0">🖥️ ${s.imgD?"Trocar foto (computador)":"Foto do computador (opcional)"}<input type="file" accept="image/*" hidden data-simgd="${i}"></label>${s.imgD?`<button class="o s" data-simgd-x="${i}">Remover</button>`:""}</div>
+   <div class="g2"><div><label>Ou usar a foto de uma peça</label><select data-si="${i}" data-f="id"><option value="">— usar foto própria —</option>${prods.replace(`value="${esc(s.id)}"`,`value="${esc(s.id)}" selected`)}</select></div>
    <div><label>Ao clicar, abrir</label><select data-si="${i}" data-f="c">${cats.replace(`value="${esc(s.c||"todos")}"`,`value="${esc(s.c||"todos")}" selected`)}</select></div></div>
-   <div class="r"><label class="s" style="background:var(--soft);color:var(--deep);padding:5px 10px;border-radius:10px;cursor:pointer;margin:0">${s.img?"Trocar foto":"Enviar foto própria"}<input type="file" accept="image/*" hidden data-simg="${i}"></label>${s.img?`<button class="o s" data-simg-x="${i}">Remover foto própria</button>`:""}</div>
-   <div class="g2"><div><label>Texto grande (esquerda)</label><input data-si="${i}" data-f="a" value="${esc(s.a)}"></div><div><label>Texto grande (direita)</label><input data-si="${i}" data-f="b" value="${esc(s.b)}"></div>
-   <div><label>Subtexto esquerda</label><textarea data-si="${i}" data-f="as" rows="2">${esc(s.as)}</textarea></div><div><label>Subtexto direita</label><textarea data-si="${i}" data-f="bs" rows="2">${esc(s.bs)}</textarea></div></div></div>`).join("")||"<p>Nenhum banner. Adicione um acima.</p>";
+   <h3 style="margin:10px 0 4px">Textos em cima da foto</h3>
+   <div class="g2"><div><label>Frase pequena <small>ex.: SEJA</small></label><input data-si="${i}" data-f="pre" value="${esc(s.pre)}"></div><div><label>Título grande <small>ex.: Bem-vinda</small></label><input data-si="${i}" data-f="titulo" value="${esc(s.titulo)}"></div>
+   <div><label>Subtítulo <small>ex.: COLEÇÃO ESSENCE</small></label><input data-si="${i}" data-f="sub" value="${esc(s.sub)}"></div><div><label>Texto do botão <small>ex.: COMPRE AGORA</small></label><input data-si="${i}" data-f="botao" value="${esc(s.botao)}"></div>
+   <div><label>Cupom — destaque <small>ex.: 5% OFF</small></label><input data-si="${i}" data-f="cupomA" value="${esc(s.cupomA)}"></div><div><label>Cupom — código <small>ex.: bem-vinda</small></label><input data-si="${i}" data-f="cupomB" value="${esc(s.cupomB)}"></div></div>
+   <h3 style="margin:10px 0 4px">Aparência</h3>
+   <div class="g3"><div><label>Posição do texto</label>${sel(i,"pos",[["esquerda","Esquerda"],["centro","Centro"],["direita","Direita"]],s.pos||"centro")}</div>
+   <div><label>Parte da foto que aparece</label>${sel(i,"foco",[["topo","Topo"],["centro","Meio"],["base","Parte de baixo"]],s.foco||"centro")}</div>
+   <div><label>Escurecer a foto <small>(${s.escuro==null?30:s.escuro}%)</small></label><input type="range" min="0" max="80" step="5" data-si="${i}" data-f="escuro" value="${s.escuro==null?30:s.escuro}"></div></div>
+   <div class="r" style="margin-top:6px"><label style="margin:0">Cor dos textos</label><input type="color" data-si="${i}" data-f="cor" value="${esc(s.cor||"#ffffff")}" style="width:50px;padding:0"><small>(branco é o padrão)</small></div></div>`}).join("")||"<p>Nenhum banner. Adicione um acima.</p>";
 }
 
 /* ---------- avaliações e perguntas ---------- */
@@ -449,12 +465,14 @@ V.addEventListener("change",async e=>{
   if(t.dataset.tag){const[i,k]=t.dataset.tag.split(":");const p=cfg.produtos[+i];p.tags=p.tags||[];
     if(t.checked){if(!p.tags.includes(k))p.tags.push(k)}else p.tags=p.tags.filter(x=>x!==k);marcar();return}
   if(t.dataset.snew){const f=t.files[0];if(!f)return;aviso("Enviando banner…",60000);
-    try{const img=await enviarFoto(f,1600);cfg.slides.push({id:"",img,a:"",as:"",b:"",bs:"",c:"todos"});marcar();aviso("Banner adicionado ✓ Clique em \"Publicar alterações\".");desenhar()}catch(err){aviso("Erro ao enviar: "+err.message,6000)}return}
-  if(t.dataset.fadd!=null||t.dataset.simg!=null||t.id==="logoUp"){
+    try{const img=await enviarFoto(f,1600);cfg.slides.push({id:"",img,c:"todos",escuro:0,pos:"centro",foco:"centro"});marcar();aviso("Banner adicionado ✓ Clique em \"Publicar alterações\".");desenhar()}catch(err){aviso("Erro ao enviar: "+err.message,6000)}return}
+  if(t.dataset.fadd!=null||t.dataset.simg!=null||t.dataset.simgd!=null||t.dataset.cfoto!=null||t.id==="logoUp"){
     const arqs=[...t.files];if(!arqs.length)return;aviso("Enviando imagem…",60000);
     try{
       if(t.id==="logoUp"){cfg.loja.logo=await enviarFoto(arqs[0],500,true)}
-      else if(t.dataset.simg!=null){cfg.slides[+t.dataset.simg].img=await enviarFoto(arqs[0],1400)}
+      else if(t.dataset.simg!=null){cfg.slides[+t.dataset.simg].img=await enviarFoto(arqs[0],1500)}
+      else if(t.dataset.simgd!=null){cfg.slides[+t.dataset.simgd].imgD=await enviarFoto(arqs[0],2000)}
+      else if(t.dataset.cfoto!=null){cfg.categorias[+t.dataset.cfoto].foto=await enviarFoto(arqs[0],400)}
       else{const p=cfg.produtos[+t.dataset.fadd];p.fotos=p.fotos||[];for(const f of arqs){if(p.fotos.length>=10)break;p.fotos.push(await enviarFoto(f))}}
       marcar();aviso("Imagem enviada ✓ Clique em \"Publicar alterações\" quando terminar.");desenhar();
     }catch(err){aviso("Erro ao enviar: "+err.message,6000)}
@@ -486,10 +504,12 @@ V.addEventListener("click",async e=>{
   if(d.cadd){const nome=$("#ncat").value.trim();if(!nome)return;let id=slug(nome),n=1;while(cfg.categorias.some(c=>c.id===id))id=slug(nome)+"-"+(++n);cfg.categorias.push({id,nome});marcar();desenhar();return}
   if(d.logoX){cfg.loja.logo="";marcar();desenhar();return}
   if(d.corReset){cfg.cores={};marcar();desenhar();return}
-  if(d.sadd){cfg.slides.push({id:(cfg.produtos[0]||{}).id||"",a:"NOVIDADE",as:"CONFIRA NOSSAS\nPEÇAS",b:"EL GLAMOUR",bs:"MODA FEMININA",c:"todos"});marcar();desenhar();return}
+  if(d.sadd){cfg.slides.push({id:(cfg.produtos[0]||{}).id||"",pre:"NOVIDADE",titulo:"Seu título",sub:"MODA FEMININA",botao:"COMPRE AGORA",c:"todos",escuro:30,pos:"centro",foco:"centro"});marcar();desenhar();return}
   if(d.sdel!=null){cfg.slides.splice(+d.sdel,1);marcar();desenhar();return}
   if(d.sup!=null){if(mover(cfg.slides,+d.sup,-1)){marcar();desenhar()}return}
   if(d.sdown!=null){if(mover(cfg.slides,+d.sdown,1)){marcar();desenhar()}return}
+  if(d.simgdX!=null){delete cfg.slides[+d.simgdX].imgD;marcar();desenhar();return}
+  if(d.cfotoX!=null){delete cfg.categorias[+d.cfotoX].foto;marcar();desenhar();return}
   if(d.simgX!=null){delete cfg.slides[+d.simgX].img;marcar();desenhar();return}
   if(d.restaurar){if(!confirm("Isso apaga TODAS as alterações feitas no painel e volta o site ao original. Continuar?"))return;
     try{await post(API,{a:"restaurar"});cfg=null;marcar(false);aviso("Site restaurado ao original.");desenhar()}catch(err){aviso(err.message)}return}

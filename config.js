@@ -60,6 +60,7 @@ function limparConfig(c) {
     cidadeLoja: S(l.cidadeLoja, 60),
     cidadesMoto: lista(l.cidadesMoto, 30, 60),
     avisos: lista(l.avisos, 12, 160),
+    avisoVel: ["1", "2", "3"].includes(String(l.avisoVel)) ? +l.avisoVel : 2,
     logo: U(l.logo),
     rodape: S(l.rodape, 160), copyright: S(l.copyright, 200),
     beneficios: (Array.isArray(l.beneficios) ? l.beneficios : []).slice(0, 4).map(b => ({ i: S(b && b.i, 8), t: S(b && b.t, 40), d: S(b && b.d, 100) }))
@@ -73,7 +74,7 @@ function limparConfig(c) {
   const ids = new Set();
   out.categorias = (Array.isArray(c.categorias) ? c.categorias : []).slice(0, 40).map(x => {
     const nome = S(x && x.nome, 40), id = slug(x && x.id) || slug(nome);
-    if (!nome || !id || ids.has(id)) return null; ids.add(id); return x.ativo === false ? { id, nome, ativo: false } : { id, nome };
+    if (!nome || !id || ids.has(id)) return null; ids.add(id); const o = { id, nome }; const ft = U(x.foto); if (ft) o.foto = ft; if (x.ativo === false) o.ativo = false; return o;
   }).filter(Boolean);
 
   if (Array.isArray(c.produtos)) {
@@ -102,6 +103,10 @@ function limparConfig(c) {
   if (Array.isArray(c.slides)) {
     out.slides = c.slides.slice(0, 8).map(s => ({
       id: slug(s && s.id), img: U(s && s.img), c: slug(s && s.c) || "todos",
+      imgD: U(s && s.imgD), pre: S(s && s.pre, 40), titulo: S(s && s.titulo, 40), sub: S(s && s.sub, 80), botao: S(s && s.botao, 24),
+      cupomA: S(s && s.cupomA, 20), cupomB: S(s && s.cupomB, 24),
+      escuro: Math.round(N(s && s.escuro, 30, 0, 80)), pos: ["esquerda", "centro", "direita"].includes(s && s.pos) ? s.pos : "centro",
+      foco: ["topo", "centro", "base"].includes(s && s.foco) ? s.foco : "centro", cor: COR(s && s.cor),
       a: S(s && s.a, 30), as: SL(s && s.as, 60), b: S(s && s.b, 30), bs: SL(s && s.bs, 60), ...(s && s.ativo === false ? { ativo: false } : {})
     })).filter(s => s.id || s.img);
   }
