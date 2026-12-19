@@ -49,6 +49,8 @@ h2{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:30px;color:v
 .logo .sb{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:6.5px;font-weight:600;letter-spacing:.32em}
 .logo .sb:before,.logo .sb:after{content:"";width:12px;height:1px;background:var(--rose)}
 .logo .sv{margin-top:3px;font-size:6px;font-weight:500;letter-spacing:.4em;color:var(--ink)}
+.hd .logo{color:var(--lgc,var(--deep))}.hd .logo .bf{height:calc(22px*var(--lg,1))}.hd .logo .nm{font-size:calc(19px*var(--lg,1))}.hd .logo .sb{font-size:calc(6.5px*var(--lg,1))}.hd .logo .sv{font-size:calc(6px*var(--lg,1));color:var(--lgc,var(--ink))}.hd .logo .sb:before,.hd .logo .sb:after{background:var(--lgc,var(--rose))}
+#pagar[hidden],#zap[hidden]{display:none!important}
 .logo.dk{color:#fff}.logo.dk .sv{color:var(--pink)}.logo.dk .sb:before,.logo.dk .sb:after{background:var(--pink)}
 .search{display:flex;background:#fff;border:1.5px solid #f3c2d0;border-radius:12px;overflow:hidden}
 .search input{flex:1;min-width:0;border:0;padding:0 14px;height:42px;font:500 14px 'Montserrat',sans-serif;color:var(--ink);background:none}
@@ -410,15 +412,20 @@ footer a{color:#fff}
     <div id="checkout" hidden>
       <h4>SEUS DADOS</h4>
       <div class="f"><input id="nome" placeholder="Nome completo" autocomplete="name"><input id="tel" placeholder="WhatsApp com DDD" inputmode="tel" autocomplete="tel"></div>
-      <h4>ENTREGA</h4>
-      <div class="f">
-        <input id="cep" placeholder="CEP (só números)" inputmode="numeric" maxlength="9" autocomplete="postal-code">
-        <input id="rua" placeholder="Rua (preenchida pelo CEP)" readonly>
-        <div class="f two"><input id="num" placeholder="Número" inputmode="numeric"><input id="comp" placeholder="Complemento"></div>
-        <div class="f two"><input id="bairro" placeholder="Bairro" readonly><input id="cid" placeholder="Cidade/UF" readonly></div>
+      <h4>COMO VOCÊ QUER RECEBER?</h4>
+      <div id="modos"></div>
+      <div id="endbox">
+        <h4>ENDEREÇO COMPLETO <small>(obrigatório para envio)</small></h4>
+        <div class="f">
+          <input id="cep" placeholder="CEP (só números)" inputmode="numeric" maxlength="9" autocomplete="postal-code">
+          <input id="rua" placeholder="Rua / Avenida" autocomplete="address-line1">
+          <div class="f two"><input id="num" placeholder="Número" inputmode="numeric"><input id="comp" placeholder="Complemento"></div>
+          <div class="f two"><input id="bairro" placeholder="Bairro"><input id="cid" placeholder="Cidade/UF" readonly></div>
+        </div>
+        <h4>FRETE</h4>
+        <div id="opc"><p class="mut">Digite o CEP para calcular o frete automaticamente.</p></div>
       </div>
-      <h4>FRETE</h4>
-      <div id="opc"><p class="mut">Digite o CEP para calcular o frete automaticamente.</p></div>
+      <p class="mut" id="nota" style="margin-top:8px"></p>
       <div class="tot" id="tot"></div>
       <div class="acts">
         <button class="btn main" id="pagar">💳 Pagar com Pix ou cartão</button>
@@ -631,7 +638,7 @@ footer a{color:#fff}
     var L=C.loja,l=cfg.loja||{};
     ["nome","whats","instagram","bio","cidadeLoja"].forEach(function(k){if(l[k])L[k]=l[k]});
     ["facebook","tiktok","youtube"].forEach(function(k){L[k]=l[k]||""});
-    L.avisoVel=+l.avisoVel||2;
+    L.avisoVel=+l.avisoVel||2;L.entrega=l.entrega&&typeof l.entrega==='object'?l.entrega:{};
     if(Array.isArray(l.cidadesMoto))L.cidadesMoto=l.cidadesMoto;
     if(Array.isArray(l.avisos)&&l.avisos.length)L.avisos=l.avisos;
     if(Array.isArray(cfg.categorias)&&cfg.categorias.length)C.categorias=cfg.categorias.filter(function(c){return c.ativo!==false});
@@ -652,7 +659,9 @@ footer a{color:#fff}
       bn:QA(".bn>div").map(function(e){return e.innerHTML}),rod:(Q("footer .fg>div p")||{}).textContent,cp:(Q(".cp")||{}).textContent,fig:(Q("#fig")||{}).textContent}}
     ["pink","soft","rose","deep","ink","bg"].forEach(function(k){var v=(cfg.cores||{})[k];if(v)r.setProperty("--"+k,v);else r.removeProperty("--"+k)});
     var tc=Q('meta[name="theme-color"]');if(tc)tc.content=(cfg.cores||{}).pink||"#FFBCCA";
-    QA("img.bf").forEach(function(i,k){if(l.logo){i.src=l.logo;i.style.height="42px"}else{i.src=orig.bf[k];i.style.height=""}});
+    QA("img.bf").forEach(function(i,k){if(l.logo){i.src=l.logo;i.style.height=i.closest(".hd")?"calc(42px*var(--lg,1))":"42px"}else{i.src=orig.bf[k];i.style.height=""}});
+    var lt=+l.logoTam;if(lt&&lt!==100)r.setProperty("--lg",String(Math.min(300,Math.max(50,lt))/100));else r.removeProperty("--lg");
+    if(/^#[0-9a-f]{6}$/i.test(l.logoCor||""))r.setProperty("--lgc",l.logoCor);else r.removeProperty("--lgc");
     var fv=Q('link[rel="icon"]');if(fv)fv.href=l.logo||orig.fav;
     function txt(sel,key,arr){QA(sel).forEach(function(e,k){e.textContent=l[key]||arr[k]})}
     txt(".logo .nm","nomeLogo",orig.nm);txt(".logo .sb","sub1",orig.sb);txt(".logo .sv","sub2",orig.sv);
@@ -716,7 +725,7 @@ ligar();
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let cart=load("elg_cart","[]").filter(i=>find(i.id)&&i.qtd>0),favs=load("elg_fav","[]").filter(id=>find(id));
-let sel=null,ops=[],cidade="",uf="",tCotar,RES={};
+let sel=null,ops=[],cidade="",uf="",tCotar,RES={},modo="envio";
 let F={cat:"todos",q:"",ord:"destaque",tam:[],max:0,fav:false,tag:""};
 const subtotal=()=>cart.reduce((s,i)=>s+i.qtd*find(i.id).preco,0),qtdTotal=()=>cart.reduce((s,i)=>s+i.qtd,0);
 function toast(m,ms=2600){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),ms)}
@@ -888,7 +897,7 @@ $("#mc").addEventListener("click",e=>{
 });
 function info(t){
   const x={pag:["Formas de pagamento","<p>💳 <b>Pix e cartão</b> pelo Mercado Pago, em ambiente seguro.</p><p>💬 Se preferir, finalize pelo <b>WhatsApp</b> e combine o pagamento com a gente.</p>"],
-   ent:["Formas de entrega",`<p>🚚 <b>Todo o Brasil:</b> digite o CEP na sacola e o frete e o prazo aparecem na hora.</p><p>🛵 <b>${L.cidadesMoto.join(", ")}:</b> entrega por moto/Uber, com valor combinado pelo WhatsApp.</p>`]}[t];
+   ent:["Formas de entrega",`<p>📦 <b>Envio para todo o Brasil:</b> informe CEP e endereço completo na sacola; o frete e o prazo aparecem na hora.</p><p>🛵 <b>Moto / Uber:</b> valor a combinar com o atendimento pelo WhatsApp.</p><p>🤝 <b>Retirada em local combinado:</b> combinamos o local e o horário pelo WhatsApp.</p>`]}[t];
   pm.id=null;$("#mc").className="mc";$("#mc").innerHTML=`<div class="inf"><button class="x" data-mx="1" aria-label="Fechar">×</button><h3>${x[0]}</h3>${x[1]}</div>`;abrirMd(true);
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){e.preventDefault();info(b.dataset.i)}});
@@ -911,8 +920,21 @@ function render(){
   const box=$("#items");
   if(!cart.length){box.innerHTML='<p class="vazio">Sua sacola está vazia 🛍️<br>Escolha uma peça para começar.</p>';$("#checkout").hidden=true;return}
   box.innerHTML=cart.map((i,k)=>{const p=find(i.id);return `<div class="it"><img src="${p.fotos[0]}" alt=""><div><b>${p.nome}</b>${p.rotulo||"Tam."} ${i.tam} · ${R(p.preco)}</div><div class="q"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><span>${i.qtd}</span><button data-k="${k}" data-d="1" aria-label="Mais">+</button></div></div>`}).join("");
-  $("#checkout").hidden=false;total();
+  $("#checkout").hidden=false;montarModos();total();
 }
+/* formas de receber: envio (CEP + endereço obrigatórios), moto/Uber e retirada (valor a combinar) */
+function montarModos(){
+  const E=L.entrega||{};
+  const M=[["envio","📦 Enviar para o meu endereço","Todo o Brasil — frete calculado pelo CEP"],["moto","🛵 Moto / Uber",E.motoTexto||"Valor a combinar com o atendimento"],["retirada","🤝 Retirar em local combinado",E.retiradaTexto||"Local e horário combinados com o atendimento"]].filter(m=>E[m[0]]!==false);
+  if(!M.length)M.push(["envio","📦 Enviar para o meu endereço","Todo o Brasil — frete calculado pelo CEP"]);
+  if(!M.some(m=>m[0]===modo))modo=M[0][0];
+  $("#modos").innerHTML=M.map(m=>`<label class="op"><input type="radio" name="modo" value="${m[0]}" ${m[0]===modo?"checked":""}><span><b>${m[1]}</b><small>${m[2]}</small></span></label>`).join("");
+  $("#endbox").hidden=modo!=="envio";
+  if(modo==="envio"){if(sel==="moto"||sel==="retirada")sel=null}else sel=modo;
+  $("#nota").textContent=modo==="moto"?"O valor da entrega por moto/Uber é combinado com o nosso atendimento pelo WhatsApp.":modo==="retirada"?"Combinamos o local e o horário da retirada pelo WhatsApp. Sem custo de frete.":"";
+  $("#pagar").hidden=E.pagOnline===false;$("#zap").hidden=E.pagWhats===false;
+}
+$("#modos").addEventListener("change",e=>{if(e.target.name==="modo"){modo=e.target.value;sel=null;montarModos();total();if(modo==="envio"&&$("#cep").value.replace(/\D/g,"").length===8)cotar()}});
 $("#items").addEventListener("click",e=>{
   const b=e.target.closest("button[data-k]");if(!b)return;
   const i=cart[+b.dataset.k];i.qtd+=+b.dataset.d;if(i.qtd<=0)cart.splice(+b.dataset.k,1);
@@ -939,16 +961,15 @@ async function cotar(){
   }catch(e){ops=[]}
   if(!ops.length&&uf)ops=[estimar(uf,qtdTotal())];
   let h=ops.map(o=>`<label class="op"><input type="radio" name="env" value="${o.id}"><span><b>${o.nome}</b> ${o.estimado?"<em>(estimativa)</em>":""}<small>até ${o.prazo} dias úteis</small></span><strong>${R(o.preco)}</strong></label>`).join("");
-  if(motoOk())h+=`<label class="op"><input type="radio" name="env" value="moto"><span><b>🛵 Moto / Uber</b><small>Entrega em ${cidade} — valor a combinar no WhatsApp</small></span><strong>A combinar</strong></label>`;
   if(ops.some(o=>o.estimado))h+='<p class="mut" style="margin:4px 0 8px">Valor estimado por região. O valor final é confirmado antes do envio.</p>';
   if(!ops.length)h+=`<label class="op"><input type="radio" name="env" value="whats"><span><b>Combinar o frete no WhatsApp</b><small>Não conseguimos cotar agora — informamos o valor pelo WhatsApp</small></span></label>`;
   $("#opc").innerHTML=h;
 }
 $("#opc").addEventListener("change",e=>{if(e.target.name==="env"){sel=e.target.value;total()}});
-function frete(){if(!sel||sel==="moto"||sel==="whats")return 0;const o=ops.find(x=>x.id===sel);return o?o.preco:0}
+function frete(){if(!sel||sel==="moto"||sel==="whats"||sel==="retirada")return 0;const o=ops.find(x=>x.id===sel);return o?o.preco:0}
 function total(){
   const s=subtotal(),f=frete();
-  const linha=!sel?"Informe o CEP":sel==="moto"?"A combinar (moto/Uber)":sel==="whats"?"A combinar":R(f);
+  const linha=!sel?"Informe o CEP":sel==="moto"?"A combinar (moto/Uber)":sel==="retirada"?"Retirada — a combinar":sel==="whats"?"A combinar":R(f);
   $("#tot").innerHTML=`<p><span>Produtos</span><span>${R(s)}</span></p><p><span>Entrega</span><span>${linha}</span></p><p class="g"><span>Total</span><span>${R(s+f)}${sel==="moto"||sel==="whats"?" + entrega":""}</span></p>`;
 }
 
@@ -958,11 +979,15 @@ function dados(){
   if(!cart.length){toast("Sua sacola está vazia");return null}
   if(nome.length<3){toast("Digite seu nome completo");$("#nome").focus();return null}
   if(tel.length<10){toast("Digite seu WhatsApp com DDD");$("#tel").focus();return null}
-  if(cep.length!==8||!$("#rua").value){toast("Informe um CEP válido");$("#cep").focus();return null}
-  if(!num){toast("Digite o número da casa/prédio");$("#num").focus();return null}
-  if(!sel){toast("Escolha a forma de entrega");return null}
-  return {cliente:{nome,tel},endereco:{cep,rua:$("#rua").value,numero:num,compl:$("#comp").value.trim(),bairro:$("#bairro").value,cidade,uf},
-    itens:cart.map(i=>({id:i.id,tam:i.tam,qtd:i.qtd})),entrega:{modo:sel==="moto"?"moto":"envio",servico_id:sel}};
+  if(modo==="envio"){
+    if(cep.length!==8||!cidade){toast("Informe um CEP válido");$("#cep").focus();return null}
+    if($("#rua").value.trim().length<3){toast("Digite a rua / avenida");$("#rua").focus();return null}
+    if(!num){toast("Digite o número da casa/prédio");$("#num").focus();return null}
+    if($("#bairro").value.trim().length<2){toast("Digite o bairro");$("#bairro").focus();return null}
+    if(!sel){toast("Escolha a forma de envio");return null}
+  }
+  const end=modo==="envio"?{cep,rua:$("#rua").value.trim(),numero:num,compl:$("#comp").value.trim(),bairro:$("#bairro").value.trim(),cidade,uf}:{};
+  return {cliente:{nome,tel},endereco:end,itens:cart.map(i=>({id:i.id,tam:i.tam,qtd:i.qtd})),entrega:{modo:modo,servico_id:modo==="envio"?sel:modo}};
 }
 $("#pagar").onclick=async()=>{
   const d=dados();if(!d)return;
@@ -976,12 +1001,12 @@ $("#pagar").onclick=async()=>{
 $("#zap").onclick=()=>{
   const d=dados();if(!d)return;
   const f=frete(),s=subtotal(),e=d.endereco;
-  const ent=sel==="moto"?"Moto/Uber (valor a combinar)":sel==="whats"?"Frete a combinar":`${(ops.find(o=>o.id===sel)||{}).nome}${(ops.find(o=>o.id===sel)||{}).estimado?" (estimativa)":""} — ${R(f)}`;
+  const ent=sel==="moto"?"Moto/Uber (valor a combinar)":sel==="retirada"?"Retirada em local combinado":sel==="whats"?"Frete a combinar":`${(ops.find(o=>o.id===sel)||{}).nome}${(ops.find(o=>o.id===sel)||{}).estimado?" (estimativa)":""} — ${R(f)}`;
   const msg=["Olá! Quero finalizar meu pedido na El Glamour 💖","",
     ...cart.map(i=>`• ${i.qtd}x ${find(i.id).nome} (${i.tam}) — ${R(i.qtd*find(i.id).preco)}`),"",
     `Produtos: ${R(s)}`,`Entrega: ${ent}`,`Total: ${R(s+f)}${sel==="moto"||sel==="whats"?" + entrega":""}`,"",
     `Nome: ${d.cliente.nome}`,`WhatsApp: ${d.cliente.tel}`,
-    `Endereço: ${e.rua}, ${e.numero}${e.compl?" - "+e.compl:""} - ${e.bairro}, ${e.cidade}/${e.uf} - CEP ${e.cep}`].join("\n");
+    modo==="envio"?`Endereço: ${e.rua}, ${e.numero}${e.compl?" - "+e.compl:""} - ${e.bairro}, ${e.cidade}/${e.uf} - CEP ${e.cep}`:`Receber: ${ent} — combinar valor/local com o atendimento`].join("\n");
   window.open(zapUrl(msg),"_blank","noopener");
 };
 

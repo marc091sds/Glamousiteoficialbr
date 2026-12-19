@@ -47,7 +47,7 @@ main{max-width:860px;margin:0 auto;padding:14px}
 </div>
 
 <div id="app" hidden>
-  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v6 · hero, letreiro e fotos das categorias (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
+  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v7 · entrega, pagamento e logo (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
   <div id="tabs"></div>
   <main id="view"></main>
 </div>
@@ -170,7 +170,7 @@ $("#pub").onclick=async()=>{
 };
 
 /* ---------- abas ---------- */
-const ABAS=[["produtos","Produtos"],["categorias","Categorias"],["loja","Loja e contato"],["visual","Cores e logo"],["banners","Banners"],["textos","Textos"],["estilos","Estilo de texto"],["bio","📲 Site de bio"],["fb","Avaliações e perguntas"]];
+const ABAS=[["produtos","Produtos"],["categorias","Categorias"],["loja","Loja e contato"],["visual","Cores e logo"],["entrega","Entrega e pagamento"],["banners","Banners"],["textos","Textos"],["estilos","Estilo de texto"],["bio","📲 Site de bio"],["fb","Avaliações e perguntas"]];
 function desenhar(){
   $("#tabs").innerHTML=ABAS.map(([k,n])=>`<button class="${aba===k?"on":""}" data-aba="${k}">${n}</button>`).join("");
   const v=$("#view");
@@ -178,7 +178,7 @@ function desenhar(){
   if(aba==="bio"){v.innerHTML=telaBio();return}
   if(!cfg){v.innerHTML=`<div class="c"><h1>Primeiro acesso</h1><p>Vou copiar os produtos, fotos e textos que já estão no seu site para este painel. O site continua igual — depois disso você edita tudo por aqui.</p>
     <button id="imp" data-imp="1">Importar dados do site</button> <p id="prog"></p></div>`;return}
-  v.innerHTML={produtos:telaProdutos,categorias:telaCategorias,loja:telaLoja,visual:telaVisual,banners:telaBanners,textos:telaTextos,estilos:()=>telaEstilos("loja")}[aba]();
+  v.innerHTML={produtos:telaProdutos,categorias:telaCategorias,loja:telaLoja,visual:telaVisual,entrega:telaEntrega,banners:telaBanners,textos:telaTextos,estilos:()=>telaEstilos("loja")}[aba]();
 }
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-aba]");if(b){aba=b.dataset.aba;desenhar()}};
 
@@ -250,6 +250,24 @@ function telaLoja(){
   </div><h2>Zona de risco</h2><div class="c"><p>Volta o site para os produtos e textos originais (as alterações do painel são apagadas).</p><button class="r s" data-restaurar="1">Restaurar site original</button></div>`;
 }
 
+/* ---------- entrega e pagamento ---------- */
+function telaEntrega(){
+  const E=cfg.loja.entrega||{};const on=k=>E[k]!==false;
+  const ck=(k,t,d)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600"><input type="checkbox" data-bc="loja.entrega.${k}" ${on(k)?"checked":""} style="width:20px;height:20px;flex:none;margin-top:2px"><span>${t}${d?`<br><small style="font-weight:400">${d}</small>`:""}</span></label>`;
+  return `<h1>Entrega e pagamento</h1><p>É o que a cliente vê na sacola, na hora de finalizar o pedido.</p>
+  <div class="c"><h3>Formas de receber</h3>
+   ${ck("envio","📦 Envio para o endereço da cliente","Todo o Brasil. <b>CEP, rua, número e bairro são obrigatórios</b> e o frete é calculado na hora.")}
+   ${ck("moto","🛵 Moto / Uber","Sem CEP. O valor fica <b>a combinar com o atendimento</b> pelo WhatsApp.")}
+   <label>Texto que aparece embaixo de “Moto / Uber”</label><input data-b="loja.entrega.motoTexto" maxlength="120" placeholder="Valor a combinar com o atendimento" value="${esc(E.motoTexto||"")}">
+   ${ck("retirada","🤝 Retirar em local combinado","Sem frete. Local e horário combinados com o atendimento pelo WhatsApp.")}
+   <label>Texto que aparece embaixo de “Retirar em local combinado”</label><input data-b="loja.entrega.retiradaTexto" maxlength="120" placeholder="Local e horário combinados com o atendimento" value="${esc(E.retiradaTexto||"")}"></div>
+  <div class="c"><h3>Formas de pagamento</h3>
+   ${ck("pagOnline","💳 Pagar online com Pix ou cartão (Mercado Pago)")}
+   ${ck("pagWhats","💬 Finalizar pelo WhatsApp","A cliente envia o pedido pronto no seu WhatsApp e combina o pagamento.")}
+   <small>Pelo menos uma forma de receber e uma de pagar ficam sempre ativas.</small></div>
+  <p><small>Depois de mexer, clique em “Publicar alterações”.</small></p>`;
+}
+
 /* ---------- cores e logo ---------- */
 function telaVisual(){
   const c=k=>cfg.cores[k]||COR0[k];
@@ -257,7 +275,13 @@ function telaVisual(){
    ${cfg.loja.logo?`<img class="logo" src="${esc(cfg.loja.logo)}" alt="Logo">`:"<p>Usando a borboleta original do site.</p>"}
    <div class="r"><label class="s" style="background:var(--deep);color:#fff;padding:6px 12px;border-radius:10px;cursor:pointer;margin:0">Enviar logo<input type="file" accept="image/*" hidden id="logoUp"></label>
    ${cfg.loja.logo?'<button class="o s" data-logo-x="1">Voltar à borboleta</button>':""}</div>
-   <small>Dica: PNG com fundo transparente. Ela aparece acima do nome da loja no topo e no rodapé.</small></div>
+   <small>Dica: PNG com fundo transparente. Ela aparece acima do nome da loja no topo e no rodapé.</small>
+   <h3 style="margin-top:14px">Tamanho da logo no topo <small>(${cfg.loja.logoTam||100}%)</small></h3>
+   <input type="range" min="50" max="300" step="10" data-b="loja.logoTam" data-t="num100" value="${cfg.loja.logoTam||100}">
+   <small>100% é o tamanho normal. Aumente para a logo (e o nome) ficarem maiores no cabeçalho do site.</small>
+   <h3 style="margin-top:14px">Cor do nome da logo</h3>
+   <div class="r"><input type="color" data-b="loja.logoCor" value="${esc(cfg.loja.logoCor||cfg.cores.deep||COR0.deep)}" style="width:60px;padding:0">${cfg.loja.logoCor?'<button class="o s" data-logocor-x="1">Voltar à cor padrão</button>':"<small>(usando a cor principal do site)</small>"}</div>
+   <small>A cor muda o nome "EL GLAMOUR" e as linhas abaixo dele. Se você enviou uma imagem de logo, a cor da imagem é a que ela já tem — envie a imagem na cor que quiser.</small></div>
   <div class="c"><h3>Cores do site</h3>
    <div class="prev">${["deep","pink","soft","rose","ink","bg"].map(k=>`<i style="background:${c(k)}"></i>`).join("")}</div>
    ${COR_NOMES.map(([k,n])=>`<div class="cor"><input type="color" data-cor="${k}" value="${c(k)}"><span>${n}</span></div>`).join("")}
@@ -447,6 +471,7 @@ V.addEventListener("input",e=>{
     let v=t.value;if(t.dataset.t==="lista")v=v.split(",").map(x=>x.trim()).filter(Boolean);
     else if(t.dataset.t==="linhas")v=v.split("\n").map(x=>x.trim()).filter(Boolean);
     else if(t.dataset.t==="num0")v=v.replace(/\D/g,"");
+    else if(t.dataset.t==="num100"){v=+v;const h=t.previousElementSibling;if(h&&h.querySelector("small"))h.querySelector("small").textContent="("+v+"%)"}
     set(cfg,t.dataset.b,v);marcar();return}
   if(t.dataset.pi!=null&&t.type!=="checkbox"){
     const p=cfg.produtos[+t.dataset.pi],f=t.dataset.f;let v=t.value;
@@ -458,6 +483,7 @@ V.addEventListener("input",e=>{
 V.addEventListener("change",async e=>{
   const t=e.target;
   if(t.dataset.ek&&!["tam","cor"].includes(t.dataset.ef)){mudaEstilo(t);return}
+  if(t.dataset.bc){set(cfg,t.dataset.bc,t.checked);marcar();return}
   if(t.dataset.pi!=null&&t.type==="checkbox"){const p=cfg.produtos[+t.dataset.pi];if(t.checked)delete p.ativo;else p.ativo=false;marcar();return}
   if(t.dataset.pi!=null&&t.tagName==="SELECT"){cfg.produtos[+t.dataset.pi][t.dataset.f]=t.value;marcar();return}
   if(t.dataset.si!=null&&t.tagName==="SELECT"){cfg.slides[+t.dataset.si][t.dataset.f]=t.value;marcar();return}
@@ -502,6 +528,7 @@ V.addEventListener("click",async e=>{
   if(d.svis!=null){const c=cfg.slides[+d.svis];if(c.ativo===false)delete c.ativo;else c.ativo=false;marcar();desenhar();return}
   if(d.sfirst!=null){cfg.slides.unshift(...cfg.slides.splice(+d.sfirst,1));marcar();desenhar();return}
   if(d.cadd){const nome=$("#ncat").value.trim();if(!nome)return;let id=slug(nome),n=1;while(cfg.categorias.some(c=>c.id===id))id=slug(nome)+"-"+(++n);cfg.categorias.push({id,nome});marcar();desenhar();return}
+  if(d.logocorX){delete cfg.loja.logoCor;marcar();desenhar();return}
   if(d.logoX){cfg.loja.logo="";marcar();desenhar();return}
   if(d.corReset){cfg.cores={};marcar();desenhar();return}
   if(d.sadd){cfg.slides.push({id:(cfg.produtos[0]||{}).id||"",pre:"NOVIDADE",titulo:"Seu título",sub:"MODA FEMININA",botao:"COMPRE AGORA",c:"todos",escuro:30,pos:"centro",foco:"centro"});marcar();desenhar();return}
