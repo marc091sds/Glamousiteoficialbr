@@ -21,6 +21,7 @@ async function sincronizar(event) {
     CAT.produtos.splice(0, CAT.produtos.length, ...prod.map(p => ({ peso: 0.3, largura: 20, altura: 5, comprimento: 25, ...p })));
     const cm = ok && c.loja && Array.isArray(c.loja.cidadesMoto) ? c.loja.cidadesMoto : BASE.loja.cidadesMoto;
     CAT.loja.cidadesMoto = cm;
+    CAT.loja.entrega = ok && c.loja && c.loja.entrega ? c.loja.entrega : {};
   } catch (e) {}
 }
 

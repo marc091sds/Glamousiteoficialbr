@@ -62,6 +62,14 @@ function limparConfig(c) {
     avisos: lista(l.avisos, 12, 160),
     avisoVel: ["1", "2", "3"].includes(String(l.avisoVel)) ? +l.avisoVel : 2,
     logo: U(l.logo),
+    logoTam: Math.round(N(l.logoTam, 100, 50, 300)), logoCor: COR(l.logoCor),
+    entrega: (() => { const e = l.entrega || {}, o = {
+      envio: e.envio !== false, moto: e.moto !== false, retirada: e.retirada !== false,
+      motoTexto: S(e.motoTexto, 120), retiradaTexto: S(e.retiradaTexto, 120),
+      pagOnline: e.pagOnline !== false, pagWhats: e.pagWhats !== false };
+      if (!o.envio && !o.moto && !o.retirada) o.envio = true;
+      if (!o.pagOnline && !o.pagWhats) o.pagWhats = true;
+      return o; })(),
     rodape: S(l.rodape, 160), copyright: S(l.copyright, 200),
     beneficios: (Array.isArray(l.beneficios) ? l.beneficios : []).slice(0, 4).map(b => ({ i: S(b && b.i, 8), t: S(b && b.t, 40), d: S(b && b.d, 100) }))
   };
