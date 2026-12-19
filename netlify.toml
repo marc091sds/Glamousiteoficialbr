@@ -20,18 +20,6 @@
   status = 200
   force = true
 
-# Loja: https://seusite/
-[[redirects]]
-  from = "/"
-  to = "/loja.html"
-  status = 200
-  force = true
-[[redirects]]
-  from = "/index.html"
-  to = "/loja.html"
-  status = 200
-  force = true
-
 # Bio (link do Instagram): https://seusite/bio
 [[redirects]]
   from = "/bio"
