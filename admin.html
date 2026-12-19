@@ -47,7 +47,7 @@ main{max-width:860px;margin:0 auto;padding:14px}
 </div>
 
 <div id="app" hidden>
-  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v7 · entrega, pagamento e logo (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
+  <div class="top"><b>Painel El Glamour <small style="font-weight:400;opacity:.7">v8 · cores das peças (painel.html)</small></b><span id="st"></span><a href="/" target="_blank" rel="noopener">Ver loja ↗</a><a href="/bio" target="_blank" rel="noopener">Ver bio ↗</a><button id="pub">Publicar alterações</button></div>
   <div id="tabs"></div>
   <main id="view"></main>
 </div>
@@ -70,6 +70,7 @@ const migraSlide=s=>{const novo=s.titulo||s.pre||s.sub||s.botao||s.cupomA||s.cup
   s.a=s.as=s.b=s.bs="";if(s.escuro==null||s.escuro==="")s.escuro=30;s.pos=s.pos||"centro";s.foco=s.foco||"centro";return s};
 
 
+const CORES_RAPIDAS=[["Preto","#111111"],["Branco","#ffffff"],["Rosa","#ff7eb6"],["Vermelho","#d81b3a"],["Azul","#2f6fd6"],["Verde","#2e9a5a"],["Nude","#e3b99a"],["Bege","#d9c3a0"],["Amarelo","#f5d233"],["Roxo","#7b4bb8"],["Marrom","#6b4226"],["Cinza","#9a9a9a"],["Laranja","#f28a1e"],["Vinho","#7a1535"]];
 const TAGS=[["destaque","⭐ Destaque"],["oferta","🏷️ Oferta"],["vendido","🔥 Mais vendido"],["lancamento","✨ Lançamento"],["ultimas","⏳ Últimas unidades"],["exclusivo","💎 Exclusivo"]];
 const tagNome=k=>(TAGS.find(t=>t[0]===k)||[])[1]||k;
 let bio=null,abaBio="conteudo",sujoL=false,sujoB=false;
@@ -203,6 +204,11 @@ function cardProduto(p,i){
    <div><label>Categoria</label><select data-pi="${i}" data-f="categoria"><option value="">— escolha —</option>${cats}</select></div></div>
    <label>Tamanhos / opções <small>(separe por vírgula. Ex.: P, M, G)</small></label><input data-pi="${i}" data-f="tamanhos" data-t="lista" value="${esc((p.tamanhos||[]).join(", "))}">
    <label>Nome da escolha <small>(Tamanho, Modelo, Cor… deixe vazio para "Tamanho")</small></label><input data-pi="${i}" data-f="rotulo" value="${esc(p.rotulo||"")}">
+   <h3 style="margin:12px 0 4px">🎨 Cores disponíveis desta peça</h3>
+   <small>A cliente escolhe a cor no site antes de comprar. Deixe vazio se a peça só tem uma cor.</small>
+   ${(p.cores||[]).map((c,j)=>`<div class="r" style="margin:6px 0"><input data-pc="${i}:${j}" data-f="nome" value="${esc(c.nome)}" placeholder="Nome da cor" style="flex:1"><input type="color" data-pc="${i}:${j}" data-f="hex" value="${esc(c.hex||"#cccccc")}" style="width:46px;padding:0;${c.hex?"":"opacity:.4"}" title="Cor da bolinha (opcional)"><button class="s r" data-pcdel="${i}:${j}" title="Remover cor">✕</button></div>`).join("")}
+   <div class="r" style="margin:6px 0"><button class="s" data-pcadd="${i}">+ Adicionar cor</button></div>
+   <div class="r" style="flex-wrap:wrap;gap:6px"><small>Atalhos:</small>${CORES_RAPIDAS.map(([n,h])=>`<button class="s o" style="padding:4px 9px" data-pcpre="${i}:${n}|${h}"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${h};border:1px solid #0003;margin-right:4px"></span>${n}</button>`).join("")}</div>
    <label>Etiquetas <small>(aparecem na foto da peça e viram filtros no site)</small></label>
    <div class="r">${TAGS.map(([k,n])=>`<label class="chk" style="margin:0 12px 0 0"><input type="checkbox" data-tag="${i}:${k}" ${(p.tags||[]).includes(k)?"checked":""}> ${n}</label>`).join("")}</div>
    <div class="g2"><div><label>Preço antigo "de" (R$) <small>(para Oferta: aparece riscado)</small></label><input data-pi="${i}" data-f="precoAntigo" data-t="num" inputmode="decimal" placeholder="ex.: 129,90" value="${p.precoAntigo?esc(String(p.precoAntigo).replace(".",",")):""}"></div>
@@ -466,7 +472,7 @@ function mudaEstilo(t){
   marcar(true,al==="bio"?"bio":"loja");atualizaPrevia(k,al);
 }
 V.addEventListener("input",e=>{
-  const t=e.target;if(t.dataset.ek&&["tam","cor"].includes(t.dataset.ef)){mudaEstilo(t);return}if(t.id==="busca"){busca=t.value;const pos=t.selectionStart;desenhar();const n=$("#busca");n.focus();n.setSelectionRange(pos,pos);return}
+  const t=e.target;if(t.dataset.pc){const[i,j]=t.dataset.pc.split(":"),c=cfg.produtos[+i].cores[+j];c[t.dataset.f]=t.value;if(t.dataset.f==="hex")t.style.opacity=1;marcar();return}if(t.dataset.ek&&["tam","cor"].includes(t.dataset.ef)){mudaEstilo(t);return}if(t.id==="busca"){busca=t.value;const pos=t.selectionStart;desenhar();const n=$("#busca");n.focus();n.setSelectionRange(pos,pos);return}
   if(t.dataset.b){
     let v=t.value;if(t.dataset.t==="lista")v=v.split(",").map(x=>x.trim()).filter(Boolean);
     else if(t.dataset.t==="linhas")v=v.split("\n").map(x=>x.trim()).filter(Boolean);
@@ -528,6 +534,10 @@ V.addEventListener("click",async e=>{
   if(d.svis!=null){const c=cfg.slides[+d.svis];if(c.ativo===false)delete c.ativo;else c.ativo=false;marcar();desenhar();return}
   if(d.sfirst!=null){cfg.slides.unshift(...cfg.slides.splice(+d.sfirst,1));marcar();desenhar();return}
   if(d.cadd){const nome=$("#ncat").value.trim();if(!nome)return;let id=slug(nome),n=1;while(cfg.categorias.some(c=>c.id===id))id=slug(nome)+"-"+(++n);cfg.categorias.push({id,nome});marcar();desenhar();return}
+  if(d.pcadd!=null){const p=cfg.produtos[+d.pcadd];p.cores=p.cores||[];if(p.cores.length>=20)return;p.cores.push({nome:""});marcar();desenhar();return}
+  if(d.pcdel!=null){const[i,j]=d.pcdel.split(":");cfg.produtos[+i].cores.splice(+j,1);if(!cfg.produtos[+i].cores.length)delete cfg.produtos[+i].cores;marcar();desenhar();return}
+  if(d.pcpre!=null){const k=d.pcpre.indexOf(":"),i=+d.pcpre.slice(0,k),[n,h]=d.pcpre.slice(k+1).split("|"),p=cfg.produtos[i];p.cores=p.cores||[];
+    if(!p.cores.some(c=>c.nome.toLowerCase()===n.toLowerCase()))p.cores.push({nome:n,hex:h});marcar();desenhar();return}
   if(d.logocorX){delete cfg.loja.logoCor;marcar();desenhar();return}
   if(d.logoX){cfg.loja.logo="";marcar();desenhar();return}
   if(d.corReset){cfg.cores={};marcar();desenhar();return}

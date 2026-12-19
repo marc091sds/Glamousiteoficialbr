@@ -207,6 +207,8 @@ footer a{color:#fff}
 .vq b{min-width:22px;text-align:center}
 .vs{font-size:12.5px;margin-top:2px;font-weight:600;color:var(--deep)}
 .cores{display:flex;flex-wrap:wrap;gap:8px}
+.pcl{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 0;font-size:11px;font-weight:600;color:var(--ink)}
+.pcl i{width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.25);display:inline-block}.pcl em{font-style:normal;border:1px solid #f3c2d0;border-radius:8px;padding:1px 6px;background:#fff}.pcl small{opacity:.7}
 .cr{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:1.5px solid #f3c2d0;background:#fff;color:var(--ink);font-weight:700;font-size:13px}
 .cr i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
 .cr.on{background:var(--deep);border-color:var(--deep);color:#fff}
@@ -788,6 +790,7 @@ function lista(){
   $("#grid").innerHTML=l.length?l.map(p=>`<article class="pc" data-id="${p.id}">
    <div class="im" data-o="1">${selos(p)}<button class="hrt ${favs.includes(p.id)?"on":""}" aria-label="Favoritar">${favs.includes(p.id)?"♥":"♡"}</button><img src="${p.fotos[0]}" alt="${p.nome}" loading="lazy">${p.fotos[1]?`<img src="${p.fotos[1]}" alt="" loading="lazy">`:""}</div>
    <div class="pb"><h3>${p.nome}</h3><div class="pr">${precoHtml(p)}</div>${RES[p.id]?`<div class="st">★ ${String(RES[p.id].m).replace(".",",")} <small>(${RES[p.id].n})</small></div>`:""}
+   ${p.cores&&p.cores.length?`<div class="pcl" title="Cores disponíveis"><small>Cores:</small>${p.cores.slice(0,6).map(c=>cHex(c)?`<i style="background:${cHex(c)}" title="${cNome(c)}"></i>`:`<em>${cNome(c)}</em>`).join("")}${p.cores.length>6?`<small>+${p.cores.length-6}</small>`:""}</div>`:""}
    <div class="qa" data-qa="1"><span>${p.rotulo||"Tamanho"}:</span>${p.tamanhos.map(t=>`<button class="chip" data-add="${t}">${t}</button>`).join("")}</div>
    <div class="br"><button class="buy" data-o="1">🛒 Comprar</button><button class="plus" data-p="1" aria-label="Adicionar rápido">+</button></div></div></article>`).join("")
   :`<div class="vz">Nenhuma peça encontrada 💗<br><a href="${zapUrl("Oi! Estou procurando uma peça que não achei no site")}" target="_blank" rel="noopener" style="color:var(--deep);font-weight:700">Chame no WhatsApp e a gente te ajuda</a></div>`;
@@ -796,6 +799,8 @@ $("#grid").addEventListener("click",e=>{
   const card=e.target.closest(".pc");if(!card)return;const id=card.dataset.id;
   if(e.target.closest(".hrt")){favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];keep("elg_fav",favs);$("#fcnt").textContent=favs.length;
     const on=favs.includes(id);e.target.classList.toggle("on",on);e.target.textContent=on?"♥":"♡";if(on)toast("Adicionada aos favoritos 💗");return}
+  const pp=find(id);
+  if(pp&&pp.cores&&pp.cores.length&&(e.target.dataset.add||e.target.closest("[data-p]"))){toast("Escolha a cor da peça 💗");produto(id);return}
   if(e.target.dataset.add){const b=e.target;b.classList.add("on");add(id,b.dataset.add);setTimeout(()=>{b.classList.remove("on");const q=card.querySelector(".qa");if(q)q.classList.remove("on")},750);return}
   if(e.target.closest("[data-p]")){card.querySelector(".qa").classList.toggle("on");return}
   if(e.target.closest("[data-o]"))produto(id);
@@ -825,7 +830,7 @@ function desenharProduto(){
    <div class="fbox"><h5>CALCULE O FRETE</h5><p>Informe seu CEP para consultar prazo e valor.</p><div class="fr"><input id="pcep" placeholder="00000-000" inputmode="numeric" maxlength="9"><button data-calc="1">Calcular</button></div><div id="pfr"></div></div>
    <button class="btn main" id="addb" data-a="1">🛍️ Adicionar à sacola</button><button class="btn line" data-a="2">Comprar agora</button>
    <div class="acts2"><button data-fav="1" class="${favs.includes(p.id)?"on":""}" aria-label="Favoritar">${favs.includes(p.id)?"♥":"♡"}</button><button data-share="1" aria-label="Compartilhar">↗</button><a href="${zapUrl("Oi! Tenho uma dúvida sobre: "+p.nome+" ("+refOf(p)+")")}" target="_blank" rel="noopener" aria-label="Dúvida no WhatsApp">💬</a></div></div></div>
-  <div class="pmbot"><section class="pmd"><h4>Informações do produto</h4><div class="dtx" id="dtx"><p>${p.desc||""}</p><p style="margin-top:8px"><b>Categoria:</b> ${catNome(p)}<br><b>Referência:</b> ${refOf(p)}<br><b>${p.rotulo?rot+"s":"Tamanhos"}:</b> ${p.tamanhos.join(", ")}</p></div><button class="lm" data-more="1">Ler mais ⌄</button></section>
+  <div class="pmbot"><section class="pmd"><h4>Informações do produto</h4><div class="dtx" id="dtx"><p>${p.desc||""}</p><p style="margin-top:8px"><b>Categoria:</b> ${catNome(p)}<br><b>Referência:</b> ${refOf(p)}<br><b>${p.rotulo?rot+"s":"Tamanhos"}:</b> ${p.tamanhos.join(", ")}${p.cores&&p.cores.length?`<br><b>Cores disponíveis:</b> ${p.cores.map(cNome).join(", ")}`:""}</p></div><button class="lm" data-more="1">Ler mais ⌄</button></section>
    <aside class="pmr"><h4>Compre junto</h4>${outras[0]?`<div class="cj big" data-cj="${outras[0].id}"><img src="${outras[0].fotos[0]}" alt=""><div><b>${outras[0].nome}</b><span>${R(outras[0].preco)}</span></div></div>`:""}
    <h4 style="margin-top:14px">Veja também</h4>${veja.map(x=>`<div class="cj" data-cj="${x.id}"><img src="${x.fotos[0]}" alt=""><div><b>${x.nome}</b><span>${R(x.preco)}</span></div></div>`).join("")}</aside></div>
   <section class="pmq"><h4>Perguntas e respostas</h4>
@@ -919,7 +924,7 @@ function mudou(){keep("elg_cart",cart);$("#cnt").textContent=qtdTotal();$("#mtot
 function render(){
   const box=$("#items");
   if(!cart.length){box.innerHTML='<p class="vazio">Sua sacola está vazia 🛍️<br>Escolha uma peça para começar.</p>';$("#checkout").hidden=true;return}
-  box.innerHTML=cart.map((i,k)=>{const p=find(i.id);return `<div class="it"><img src="${p.fotos[0]}" alt=""><div><b>${p.nome}</b>${p.rotulo||"Tam."} ${i.tam} · ${R(p.preco)}</div><div class="q"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><span>${i.qtd}</span><button data-k="${k}" data-d="1" aria-label="Mais">+</button></div></div>`}).join("");
+  box.innerHTML=cart.map((i,k)=>{const p=find(i.id);return `<div class="it"><img src="${p.fotos[0]}" alt=""><div><b>${p.nome}</b>${(()=>{const q=String(i.tam).split(" · ");return p.cores&&p.cores.length&&q.length===2?`Cor ${q[0]} · ${p.rotulo||"Tam."} ${q[1]}`:`${p.rotulo||"Tam."} ${i.tam}`})()} · ${R(p.preco)}</div><div class="q"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><span>${i.qtd}</span><button data-k="${k}" data-d="1" aria-label="Mais">+</button></div></div>`}).join("");
   $("#checkout").hidden=false;montarModos();total();
 }
 /* formas de receber: envio (CEP + endereço obrigatórios), moto/Uber e retirada (valor a combinar) */

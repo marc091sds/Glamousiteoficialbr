@@ -100,6 +100,11 @@ function limparConfig(c) {
       };
       if (!o.tamanhos.length) o.tamanhos = ["Único"];
       if (p.rotulo) o.rotulo = S(p.rotulo, 20);
+      const cs = []; (Array.isArray(p.cores) ? p.cores : []).forEach(c => {
+        const nome = S(c && typeof c === "object" ? c.nome : c, 30); if (!nome || cs.some(x => x.nome.toLowerCase() === nome.toLowerCase())) return;
+        const hex = COR(c && c.hex); cs.push(hex ? { nome, hex } : { nome });
+      });
+      if (cs.length) o.cores = cs.slice(0, 20);
       if (p.hero) o.hero = true;
       o.tags = (Array.isArray(p.tags) ? p.tags : []).map(t => S(t, 20)).filter((t, k, a) => TAGS.includes(t) && a.indexOf(t) === k);
       const pa = N(p.precoAntigo, 0, 0, 100000); if (pa > o.preco) o.precoAntigo = +pa.toFixed(2);
